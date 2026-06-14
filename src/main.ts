@@ -62,13 +62,24 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** Read a file, copying from default if it doesn't exist yet. */
 async function readWithDefault(target: string, defaultFile: string): Promise<string> {
-  try { return await readFile(target, 'utf-8') } catch { /* not found — copy default */ }
+  try {
+    return await readFile(target, 'utf-8')
+  } catch (err: unknown) {
+    if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+      console.warn(`readWithDefault: unexpected error reading ${target}:`, err instanceof Error ? err.message : err)
+    }
+  }
   try {
     const content = await readFile(defaultFile, 'utf-8')
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, content)
     return content
-  } catch { return '' }
+  } catch (err: unknown) {
+    if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+      console.warn(`readWithDefault: failed to seed from ${defaultFile}:`, err instanceof Error ? err.message : err)
+    }
+    return ''
+  }
 }
 
 async function main() {

@@ -154,14 +154,18 @@ export async function createEventLog(opts?: {
       buffer = buffer.slice(buffer.length - bufferSize)
     }
 
-    // Fan-out to subscribers (swallow errors)
+    // Fan-out to subscribers (log + swallow so one broken listener can't block others)
     for (const fn of listeners) {
-      try { fn(entry) } catch { /* swallow */ }
+      try { fn(entry) } catch (err) {
+        console.warn('event-log: listener threw:', err instanceof Error ? err.message : err)
+      }
     }
     const tSet = typeListeners.get(type)
     if (tSet) {
       for (const fn of tSet) {
-        try { fn(entry) } catch { /* swallow */ }
+        try { fn(entry) } catch (err) {
+          console.warn(`event-log: type listener (${type}) threw:`, err instanceof Error ? err.message : err)
+        }
       }
     }
 

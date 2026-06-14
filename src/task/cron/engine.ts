@@ -184,6 +184,10 @@ export function createCronEngine(opts: CronEngineOpts): CronEngine {
     } catch (err) {
       job.state.lastStatus = 'error'
       job.state.consecutiveErrors += 1
+      console.warn(
+        `cron: job ${job.id} (${job.name}) failed (consecutive=${job.state.consecutiveErrors}):`,
+        err instanceof Error ? err.message : err,
+      )
     }
 
     // Compute next run
