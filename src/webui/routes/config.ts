@@ -8,6 +8,7 @@ import type { EngineContext } from '../../core/types.js'
 import { BUILTIN_PRESETS } from '../../ai-providers/presets.js'
 import { getSdkAdapterInfo } from '../../ai-providers/sdk-adapters.js'
 import { testWithProfile } from '../../core/ai-config.js'
+import { errorMessage } from '../../tool/utils.js'
 
 interface ConfigRouteOpts {
   ctx?: EngineContext
@@ -121,7 +122,7 @@ export function createConfigRoutes(opts?: ConfigRouteOpts) {
       const result = await testWithProfile(opts.ctx.router, validated, 'Hi')
       return c.json({ ok: true, response: result.text })
     } catch (err) {
-      return c.json({ ok: false, error: err instanceof Error ? err.message : String(err) })
+      return c.json({ ok: false, error: errorMessage(err) })
     }
   })
 
@@ -187,8 +188,7 @@ export function createMarketDataRoutes(ctx: EngineContext) {
       if (data && data.length > 0) return c.json({ ok: true })
       return c.json({ ok: false, error: 'API returned empty data — key may be invalid or endpoint restricted' })
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      return c.json({ ok: false, error: msg })
+      return c.json({ ok: false, error: errorMessage(err) })
     }
   })
 

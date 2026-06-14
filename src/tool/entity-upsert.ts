@@ -16,6 +16,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import type { WorkspaceToolFactory, WorkspaceToolContext } from '../core/workspace-tool-center.js'
+import { errorMessage } from './utils.js'
 
 export const entityUpsertFactory: WorkspaceToolFactory = {
   name: 'entity_upsert',
@@ -72,7 +73,7 @@ export const entityUpsertFactory: WorkspaceToolFactory = {
         } catch (err) {
           return {
             ok: false as const,
-            error: err instanceof Error ? err.message : String(err),
+            error: errorMessage(err),
           }
         }
       },
