@@ -140,10 +140,8 @@ export class WebPlugin implements Plugin {
         return c.json({ error: 'Invalid JSON' }, 400)
       }
       console.error('web: unhandled error:', err)
-      return c.json({ error: err.message }, 500)
+      return c.json({ error: 'Internal server error' }, 500)
     })
-
-    app.use('/api/*', cors())
 
     // ==================== Auth gate ====================
     //
@@ -157,6 +155,26 @@ export class WebPlugin implements Plugin {
       .split(',').map((s) => s.trim()).filter(Boolean)
     const csrfTrustedOrigins = (process.env['OPENALICE_CSRF_TRUSTED_ORIGINS'] ?? '')
       .split(',').map((s) => s.trim()).filter(Boolean)
+    const csrfTrustedSet = new Set(csrfTrustedOrigins)
+
+    app.use('/api/*', cors({
+      origin: (origin) => {
+        // Allow same-origin (no Origin header) and localhost origins on any port.
+        if (!origin) return origin ?? '*'
+        try {
+          const u = new URL(origin)
+          if (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '::1') {
+            return origin
+          }
+        } catch { /* malformed origin — deny */ }
+        // Also allow configured trusted origins (covers reverse-proxy setups).
+        if (csrfTrustedSet.has(origin)) return origin
+        return undefined as unknown as string
+      },
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+      credentials: true,
+    }))
     const authDisabled = process.env['OPENALICE_DISABLE_AUTH'] === '1'
     app.route('/api/auth', createAuthRoutes())
     app.use('*', createAuthMiddleware({
