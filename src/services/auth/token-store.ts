@@ -53,7 +53,10 @@ async function readAuthFile(): Promise<AuthFile | null> {
     const parsed = JSON.parse(raw) as AuthFile
     if (parsed.version !== 1 || parsed.scheme !== 'scrypt') return null
     return parsed
-  } catch {
+  } catch (err: unknown) {
+    if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+      console.warn('token-store: failed to read auth file:', err instanceof Error ? err.message : err)
+    }
     return null
   }
 }

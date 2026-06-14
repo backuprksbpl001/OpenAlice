@@ -12,6 +12,10 @@ import {
 
 const CONFIG_DIR = dataPath('config')
 
+function isENOENT(err: unknown): boolean {
+  return err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT'
+}
+
 // ==================== Individual Schemas ====================
 
 const engineSchema = z.object({
@@ -396,9 +400,11 @@ async function loadJsonFile(filename: string): Promise<unknown | undefined> {
   }
 }
 
-/** Silently remove a config file (ignore if missing). */
+/** Remove a config file (ignore if missing, propagate other errors). */
 async function removeJsonFile(filename: string): Promise<void> {
-  try { await unlink(resolve(CONFIG_DIR, filename)) } catch { /* ENOENT ok */ }
+  try { await unlink(resolve(CONFIG_DIR, filename)) } catch (err: unknown) {
+    if (!isENOENT(err)) throw err
+  }
 }
 
 /** Parse with Zod; if the file was missing, seed it to disk with defaults. */
@@ -661,65 +667,52 @@ export async function purgeEphemeralUTAs(utas: UTAConfig[]): Promise<UTAConfig[]
 
 // ==================== Hot-read helpers ====================
 
+/**
+ * Read and parse a config JSON file with schema validation.
+ * Returns schema defaults when the file doesn't exist yet (ENOENT).
+ * Logs a warning and returns defaults when the file is corrupt or invalid.
+ */
+async function hotReadConfig<T>(filename: string, schema: z.ZodType<T>): Promise<T> {
+  try {
+    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, filename), 'utf-8'))
+    return schema.parse(raw)
+  } catch (err: unknown) {
+    if (!isENOENT(err)) {
+      console.warn(`config: failed to read ${filename}, using defaults:`, err instanceof Error ? err.message : err)
+    }
+    return schema.parse({})
+  }
+}
+
 /** Read agent config from disk (called per-request for hot-reload). */
 export async function readAgentConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'agent.json'), 'utf-8'))
-    return agentSchema.parse(raw)
-  } catch {
-    return agentSchema.parse({})
-  }
+  return hotReadConfig('agent.json', agentSchema)
 }
 
 /** Read AI provider config from disk (called per-request for hot-reload). */
 export async function readAIProviderConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'ai-provider-manager.json'), 'utf-8'))
-    return aiProviderSchema.parse(raw)
-  } catch {
-    return aiProviderSchema.parse({})
-  }
+  return hotReadConfig('ai-provider-manager.json', aiProviderSchema)
 }
 
 /** Read market data config from disk (called per-request for hot-reload). */
 export async function readMarketDataConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'market-data.json'), 'utf-8'))
-    return marketDataSchema.parse(raw)
-  } catch {
-    return marketDataSchema.parse({})
-  }
+  return hotReadConfig('market-data.json', marketDataSchema)
 }
 
 /** Read tools config from disk (called per-request for hot-reload). */
 export async function readToolsConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'tools.json'), 'utf-8'))
-    return toolsSchema.parse(raw)
-  } catch {
-    return toolsSchema.parse({})
-  }
+  return hotReadConfig('tools.json', toolsSchema)
 }
 
 /** Read connectors config from disk (called per-request for hot-reload). */
 export async function readConnectorsConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'connectors.json'), 'utf-8'))
-    return connectorsSchema.parse(raw)
-  } catch {
-    return connectorsSchema.parse({})
-  }
+  return hotReadConfig('connectors.json', connectorsSchema)
 }
 
 /** Read webhook config from disk (called per-request so token rotation
  *  takes effect without restart). */
 export async function readWebhookConfig() {
-  try {
-    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'webhook.json'), 'utf-8'))
-    return webhookSchema.parse(raw)
-  } catch {
-    return webhookSchema.parse({})
-  }
+  return hotReadConfig('webhook.json', webhookSchema)
 }
 
 // ==================== Profile Helpers ====================

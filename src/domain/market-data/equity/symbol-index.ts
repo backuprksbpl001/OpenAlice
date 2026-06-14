@@ -161,7 +161,10 @@ export class SymbolIndex {
     try {
       const raw = await readFile(CACHE_FILE, 'utf-8')
       return JSON.parse(raw) as CacheEnvelope
-    } catch {
+    } catch (err: unknown) {
+      if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+        console.warn('equity: failed to read symbol cache:', err instanceof Error ? err.message : err)
+      }
       return null
     }
   }
@@ -176,8 +179,8 @@ export class SymbolIndex {
         entries,
       }
       await writeFile(CACHE_FILE, JSON.stringify(envelope))
-    } catch {
-      // 缓存写入失败不中断
+    } catch (err) {
+      console.warn('equity: failed to write symbol cache:', err instanceof Error ? err.message : err)
     }
   }
 

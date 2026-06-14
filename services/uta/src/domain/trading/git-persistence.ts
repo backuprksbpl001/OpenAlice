@@ -29,14 +29,26 @@ export async function loadGitState(accountId: string): Promise<GitExportState | 
   const primary = gitFilePath(accountId)
   try {
     return JSON.parse(await readFile(primary, 'utf-8')) as GitExportState
-  } catch { /* try legacy */ }
+  } catch (err: unknown) {
+    if (!isENOENT(err)) {
+      console.warn(`git-persistence: failed to read ${primary}:`, err instanceof Error ? err.message : err)
+    }
+  }
   const legacy = LEGACY_GIT_PATHS[accountId]
   if (legacy) {
     try {
       return JSON.parse(await readFile(legacy, 'utf-8')) as GitExportState
-    } catch { /* no saved state */ }
+    } catch (err: unknown) {
+      if (!isENOENT(err)) {
+        console.warn(`git-persistence: failed to read legacy ${legacy}:`, err instanceof Error ? err.message : err)
+      }
+    }
   }
   return undefined
+}
+
+function isENOENT(err: unknown): boolean {
+  return err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT'
 }
 
 /** Create a callback that persists git state to disk on each commit. */

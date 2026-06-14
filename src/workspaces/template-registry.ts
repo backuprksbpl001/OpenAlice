@@ -176,7 +176,10 @@ export async function readReadmeVersion(readmePath: string): Promise<string> {
   try {
     const raw = await readFile(readmePath, 'utf8');
     return extractVersion(raw);
-  } catch {
+  } catch (err: unknown) {
+    if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+      console.warn(`template-registry: failed to read README at ${readmePath}:`, err instanceof Error ? err.message : err);
+    }
     return '0.0.0';
   }
 }
@@ -249,7 +252,8 @@ async function readTemplateMeta(path: string): Promise<ParsedTemplateMeta> {
       injectPersona,
       bundledSkills,
     };
-  } catch {
+  } catch (err) {
+    console.warn(`template-registry: failed to parse template meta at ${path}:`, err instanceof Error ? err.message : err);
     return fallback;
   }
 }

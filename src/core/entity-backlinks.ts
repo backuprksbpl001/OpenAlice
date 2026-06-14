@@ -64,7 +64,10 @@ export async function scanBacklinks(registry: WorkspaceRegistry): Promise<Map<st
       let content: string
       try {
         content = await readFile(join(ws.dir, rel), 'utf-8')
-      } catch {
+      } catch (err: unknown) {
+        if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+          console.warn(`entity-backlinks: failed to read ${rel} in workspace ${ws.id}:`, err instanceof Error ? err.message : err)
+        }
         continue
       }
       const seenInFile = new Set<string>()

@@ -59,7 +59,10 @@ async function loadCache(): Promise<SessionsFile> {
     } else {
       cache = parsed
     }
-  } catch {
+  } catch (err: unknown) {
+    if (!(err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT')) {
+      console.warn('session-store: failed to parse sessions file, resetting:', err instanceof Error ? err.message : err)
+    }
     cache = { version: 1, sessions: [] }
   }
   return cache

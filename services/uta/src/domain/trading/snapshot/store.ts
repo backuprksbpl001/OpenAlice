@@ -43,7 +43,10 @@ export function createSnapshotStore(accountId: string, options?: SnapshotStoreOp
     try {
       const raw = await readFile(indexPath, 'utf-8')
       return JSON.parse(raw) as SnapshotIndex
-    } catch {
+    } catch (err: unknown) {
+      if (!isENOENT(err)) {
+        console.warn(`snapshot-store[${accountId}]: failed to read index, starting fresh:`, err instanceof Error ? err.message : err)
+      }
       return { version: 1, chunks: [] }
     }
   }
@@ -166,4 +169,8 @@ export function createSnapshotStore(accountId: string, options?: SnapshotStoreOp
       return results
     },
   }
+}
+
+function isENOENT(err: unknown): boolean {
+  return err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT'
 }

@@ -217,7 +217,9 @@ export function createListenerRegistry(eventLog: EventLog): ListenerRegistry {
     const unsubs = unsubscribes.get(name)
     if (unsubs) {
       for (const u of unsubs) {
-        try { u() } catch { /* swallow */ }
+        try { u() } catch (err) {
+          console.warn(`listener-registry: unsubscribe for '${name}' threw:`, err instanceof Error ? err.message : err)
+        }
       }
       unsubscribes.delete(name)
     }
@@ -284,7 +286,9 @@ export function createListenerRegistry(eventLog: EventLog): ListenerRegistry {
     started = false
     for (const unsubs of unsubscribes.values()) {
       for (const u of unsubs) {
-        try { u() } catch { /* swallow */ }
+        try { u() } catch (err) {
+          console.warn('listener-registry: unsubscribe during stop threw:', err instanceof Error ? err.message : err)
+        }
       }
     }
     unsubscribes.clear()

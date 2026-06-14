@@ -34,7 +34,8 @@ function readPackageJson(): PackageJson {
     const here = fileURLToPath(import.meta.url)
     const repoRoot = resolve(dirname(here), '..', '..')
     _packageJson = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf-8')) as PackageJson
-  } catch {
+  } catch (err) {
+    console.warn('version: failed to read package.json:', err instanceof Error ? err.message : err)
     _packageJson = {}
   }
   return _packageJson

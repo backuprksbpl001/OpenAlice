@@ -27,7 +27,8 @@ function openFileSink(path: string): WriteStream | null {
     const s = createWriteStream(path, { flags: 'a' });
     s.on('error', () => { /* swallow — never take down spawn lifecycle */ });
     return s;
-  } catch {
+  } catch (err) {
+    console.warn('workspace-logger: failed to open file sink:', err instanceof Error ? err.message : err);
     return null;
   }
 }

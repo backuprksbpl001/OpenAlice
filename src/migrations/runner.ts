@@ -37,7 +37,8 @@ export function getAppVersion(): string {
     const repoRoot = resolve(dirname(here), '..', '..')
     const pkg = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf-8'))
     _appVersion = (pkg.version as string) ?? '0.0.0'
-  } catch {
+  } catch (err) {
+    console.warn('migrations: failed to read package.json for version:', err instanceof Error ? err.message : err)
     _appVersion = '0.0.0'
   }
   return _appVersion

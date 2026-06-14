@@ -226,7 +226,9 @@ If this tool returns an error with transient=true, wait a few seconds and retry 
               fxWarningsFromRates.push(`${r.currency} rate using ${r.source} table`)
             }
           }
-        } catch { /* if /fx-rates is unreachable, fall through with empty map */ }
+        } catch (err) {
+          console.warn('trading: failed to fetch FX rates, proceeding without conversion:', err instanceof Error ? err.message : err)
+        }
         const fxToUsd = (amount: string, currency: string): string => {
           if (currency === 'USD') return amount
           const rate = fxLookup.get(currency) ?? 1

@@ -142,7 +142,9 @@ export async function createToolCallLog(opts?: {
     }
 
     for (const fn of listeners) {
-      try { fn(record) } catch { /* swallow */ }
+      try { fn(record) } catch (err) {
+        console.warn('tool-call-log: listener threw:', err instanceof Error ? err.message : err)
+      }
     }
   }
 

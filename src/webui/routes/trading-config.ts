@@ -147,7 +147,9 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
       await writeUTAsConfig(accounts)
       notifyUTAReload()
 
-      ctx.utaManager.reconnectUTA(id).catch(() => {})
+      ctx.utaManager.reconnectUTA(id).catch((err) => {
+        console.warn(`trading-config: reconnectUTA(${id}) failed after create:`, err instanceof Error ? err.message : err)
+      })
       return c.json(validated, 201)
     } catch (err) {
       if (err instanceof Error && err.name === 'ZodError') {
@@ -194,11 +196,15 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
       if (wasEnabled && !nowEnabled) {
         await ctx.utaManager.removeUTA(id)
       } else if (!wasEnabled && nowEnabled) {
-        ctx.utaManager.reconnectUTA(id).catch(() => {})
+        ctx.utaManager.reconnectUTA(id).catch((err) => {
+          console.warn(`trading-config: reconnectUTA(${id}) failed after enable:`, err instanceof Error ? err.message : err)
+        })
       } else if (wasEnabled && nowEnabled) {
         // Same enabled state but credentials may have changed (rotation) —
         // bounce the account so the new credentials take effect.
-        ctx.utaManager.reconnectUTA(id).catch(() => {})
+        ctx.utaManager.reconnectUTA(id).catch((err) => {
+          console.warn(`trading-config: reconnectUTA(${id}) failed after edit:`, err instanceof Error ? err.message : err)
+        })
       }
 
       return c.json(validated)
