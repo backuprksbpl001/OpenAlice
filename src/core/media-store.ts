@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto'
 import { readFile, copyFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import { dataPath } from '@/core/paths.js'
 
 /** 256 short, common English words — one per byte value. */
@@ -80,7 +80,12 @@ export async function persistMedia(filePath: string): Promise<string> {
   return join(dateDir, name)
 }
 
-/** Resolve a media relative path to its absolute path on disk. */
+/** Resolve a media relative path to its absolute path on disk.
+ *  Rejects path-traversal attempts (e.g. `../../etc/passwd`). */
 export function resolveMediaPath(name: string): string {
-  return join(MEDIA_DIR, name)
+  const resolved = resolve(MEDIA_DIR, name)
+  if (!resolved.startsWith(MEDIA_DIR + '/') && resolved !== MEDIA_DIR) {
+    throw new Error('path traversal denied')
+  }
+  return resolved
 }
