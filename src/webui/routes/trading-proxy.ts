@@ -13,6 +13,7 @@
  */
 
 import { Hono } from 'hono'
+import { errorMessage } from '../../tool/utils.js'
 
 // Total request timeout. UTA is on the loopback interface so connect is
 // instant — this guards against handlers that legitimately take seconds
@@ -63,10 +64,9 @@ export function createTradingProxyRoutes(opts: { utaBaseUrl: string }): Hono {
       } as RequestInit)
     } catch (err) {
       clearTimeout(connectTimer)
-      const msg = err instanceof Error ? err.message : String(err)
       return c.json({
         error: 'UTA unavailable',
-        detail: msg,
+        detail: errorMessage(err),
         hint: 'Trading service is not reachable. Check Guardian / UTA process.',
       }, 502)
     } finally {

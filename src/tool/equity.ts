@@ -9,6 +9,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import type { EquityClientLike } from '@/domain/market-data/client/types'
+import { buildParams } from './utils.js'
 
 export function createEquityTools(equityClient: EquityClientLike) {
   return {
@@ -45,9 +46,7 @@ If unsure about the symbol, use marketSearchForResearch to find it.`,
         limit: z.number().int().positive().optional().describe('Number of periods to return (default: 5)'),
       }).meta({ examples: [{ symbol: 'AAPL', type: 'income', period: 'annual', limit: 5 }] }),
       execute: async ({ symbol, type, period, limit }) => {
-        const params: Record<string, unknown> = { symbol, provider: 'yfinance' }
-        if (period) params.period = period
-        if (limit) params.limit = limit
+        const params = buildParams({ symbol, provider: 'yfinance' }, { period, limit })
 
         switch (type) {
           case 'income':
@@ -85,10 +84,7 @@ If unsure about the symbol, use marketSearchForResearch to find it.`,
         // The FMP fetcher defaults ttm to "only" (a single TTM row, with
         // period/limit dead). Default to "include" here so the historical
         // series — and therefore period/limit — actually come through.
-        const params: Record<string, unknown> = { symbol, provider: 'fmp', ttm: ttm ?? 'include' }
-        if (period) params.period = period
-        if (limit) params.limit = limit
-        return await equityClient.getFinancialRatios(params)
+        return await equityClient.getFinancialRatios(buildParams({ symbol, provider: 'fmp', ttm: ttm ?? 'include' }, { period, limit }))
       },
     }),
 
@@ -105,11 +101,7 @@ Can be queried by symbol (specific company) or by date range (market-wide).`,
         end_date: z.string().optional().describe('End date in YYYY-MM-DD format'),
       }).meta({ examples: [{ symbol: 'AAPL' }] }),
       execute: async ({ symbol, start_date, end_date }) => {
-        const params: Record<string, unknown> = { provider: 'fmp' }
-        if (symbol) params.symbol = symbol
-        if (start_date) params.start_date = start_date
-        if (end_date) params.end_date = end_date
-        return await equityClient.getCalendarEarnings(params)
+        return await equityClient.getCalendarEarnings(buildParams({ provider: 'fmp' }, { symbol, start_date, end_date }))
       },
     }),
 
@@ -125,9 +117,7 @@ If unsure about the symbol, use marketSearchForResearch to find it.`,
         limit: z.number().int().positive().optional().describe('Number of transactions to return (default: 20)'),
       }).meta({ examples: [{ symbol: 'AAPL', limit: 20 }] }),
       execute: async ({ symbol, limit }) => {
-        const params: Record<string, unknown> = { symbol, provider: 'fmp' }
-        if (limit) params.limit = limit
-        return await equityClient.getInsiderTrading(params)
+        return await equityClient.getInsiderTrading(buildParams({ symbol, provider: 'fmp' }, { limit }))
       },
     }),
 

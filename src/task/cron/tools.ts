@@ -8,6 +8,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import type { CronEngine } from './engine.js'
+import { errorMessage } from '../../tool/utils.js'
 
 // ==================== Schema ====================
 
@@ -101,7 +102,7 @@ export function createCronTools(cronEngine: CronEngine) {
           await cronEngine.update(id, { name, payload, schedule, enabled })
           return { ok: true }
         } catch (err) {
-          return { error: err instanceof Error ? err.message : String(err) }
+          return { error: errorMessage(err) }
         }
       },
     }),
@@ -116,7 +117,7 @@ export function createCronTools(cronEngine: CronEngine) {
           await cronEngine.remove(id)
           return { ok: true }
         } catch (err) {
-          return { error: err instanceof Error ? err.message : String(err) }
+          return { error: errorMessage(err) }
         }
       },
     }),
@@ -134,7 +135,7 @@ export function createCronTools(cronEngine: CronEngine) {
           await cronEngine.runNow(id)
           return { ok: true }
         } catch (err) {
-          return { error: err instanceof Error ? err.message : String(err) }
+          return { error: errorMessage(err) }
         }
       },
     }),

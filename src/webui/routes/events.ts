@@ -5,6 +5,7 @@ import { isExternalEventType, validateEventPayload } from '../../core/agent-even
 import type { ProducerHandle } from '../../core/producer.js'
 import { readWebhookConfig } from '../../core/config.js'
 import { checkAuth, extractPresentedToken } from './webhook-auth.js'
+import { errorMessage } from '../../tool/utils.js'
 
 interface EventsDeps {
   ctx: EngineContext
@@ -100,8 +101,7 @@ export function createEventsRoutes({ ctx, ingestProducer }: EventsDeps) {
     try {
       validateEventPayload(canonicalType, canonicalPayload)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      return c.json({ error: msg }, 400)
+      return c.json({ error: errorMessage(err) }, 400)
     }
 
     const entry = await (

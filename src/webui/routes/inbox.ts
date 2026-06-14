@@ -10,6 +10,7 @@
  */
 import { Hono } from 'hono'
 import type { IInboxStore, InboxDoc } from '../../core/inbox-store.js'
+import { errorMessage } from '../../tool/utils.js'
 
 export interface InboxRoutesDeps {
   inboxStore: IInboxStore
@@ -73,7 +74,7 @@ export function createInboxRoutes(deps: InboxRoutesDeps) {
       })
       return c.json({ entry })
     } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : String(err) }, 400)
+      return c.json({ error: errorMessage(err) }, 400)
     }
   })
 

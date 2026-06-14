@@ -20,6 +20,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import type { EconomyClientLike, CommodityClientLike } from '@/domain/market-data/client/types'
+import { buildParams } from './utils.js'
 
 const FRED_PROVIDER = 'federal_reserve'
 const EIA_PROVIDER = 'eia'
@@ -44,9 +45,7 @@ common term. Increase limit only if you need to scan beyond the most popular res
         limit: z.number().int().positive().optional().describe('Max results to return (default: 100)'),
       }).meta({ examples: [{ query: 'unemployment' }] }),
       execute: async ({ query, limit }) => {
-        const params: Record<string, unknown> = { query, provider: FRED_PROVIDER }
-        if (limit !== undefined) params.limit = limit
-        return await economyClient.fredSearch(params)
+        return await economyClient.fredSearch(buildParams({ query, provider: FRED_PROVIDER }, { limit }))
       },
     }),
 
@@ -69,12 +68,7 @@ If you don't know the series_id, call economyFredSearch first.`,
         frequency: z.string().optional().describe('Aggregation frequency override (e.g. "m", "q", "a")'),
       }).meta({ examples: [{ symbol: 'UNRATE', limit: 12 }] }),
       execute: async ({ symbol, start_date, end_date, limit, frequency }) => {
-        const params: Record<string, unknown> = { symbol, provider: FRED_PROVIDER }
-        if (start_date !== undefined) params.start_date = start_date
-        if (end_date !== undefined) params.end_date = end_date
-        if (limit !== undefined) params.limit = limit
-        if (frequency !== undefined) params.frequency = frequency
-        return await economyClient.fredSeries(params)
+        return await economyClient.fredSeries(buildParams({ symbol, provider: FRED_PROVIDER }, { start_date, end_date, limit, frequency }))
       },
     }),
 
@@ -95,11 +89,7 @@ per-capita income).`,
         start_date: z.string().optional().describe('Start date for ranged queries (optional)'),
       }).meta({ examples: [{ symbol: 'WIPCPI' }] }),
       execute: async ({ symbol, date, region_type, start_date }) => {
-        const params: Record<string, unknown> = { symbol, provider: FRED_PROVIDER }
-        if (date !== undefined) params.date = date
-        if (region_type !== undefined) params.region_type = region_type
-        if (start_date !== undefined) params.start_date = start_date
-        return await economyClient.fredRegional(params)
+        return await economyClient.fredRegional(buildParams({ symbol, provider: FRED_PROVIDER }, { date, region_type, start_date }))
       },
     }),
 
@@ -118,9 +108,7 @@ Once you have the series_id, pass it to economyBlsSeries to get observations.`,
         limit: z.number().int().positive().optional().describe('Max results to return (default: 100)'),
       }).meta({ examples: [{ query: 'CPI' }] }),
       execute: async ({ query, limit }) => {
-        const params: Record<string, unknown> = { query, provider: BLS_PROVIDER }
-        if (limit !== undefined) params.limit = limit
-        return await economyClient.getBlsSearch(params)
+        return await economyClient.getBlsSearch(buildParams({ query, provider: BLS_PROVIDER }, { limit }))
       },
     }),
 
@@ -147,10 +135,7 @@ If you don't know the series_id, call economyBlsSearch first.`,
         end_date: z.string().optional().describe('End date YYYY-MM-DD (only year is used; default: current year)'),
       }).meta({ examples: [{ symbol: 'LNS14000000' }] }),
       execute: async ({ symbol, start_date, end_date }) => {
-        const params: Record<string, unknown> = { symbol, provider: BLS_PROVIDER }
-        if (start_date !== undefined) params.start_date = start_date
-        if (end_date !== undefined) params.end_date = end_date
-        return await economyClient.getBlsSeries(params)
+        return await economyClient.getBlsSeries(buildParams({ symbol, provider: BLS_PROVIDER }, { start_date, end_date }))
       },
     }),
 
@@ -177,10 +162,7 @@ GDP / unemployment / CPI, use economyFredSeries instead.`,
         end_date: z.string().optional().describe('End date YYYY-MM-DD (optional)'),
       }).meta({ examples: [{ category: 'crude_oil_price' }] }),
       execute: async ({ category, start_date, end_date }) => {
-        const params: Record<string, unknown> = { category, provider: EIA_PROVIDER }
-        if (start_date !== undefined) params.start_date = start_date
-        if (end_date !== undefined) params.end_date = end_date
-        return await commodityClient.getEnergyOutlook(params)
+        return await commodityClient.getEnergyOutlook(buildParams({ category, provider: EIA_PROVIDER }, { start_date, end_date }))
       },
     }),
 
@@ -207,10 +189,7 @@ economyEnergyOutlook.`,
         end_date: z.string().optional().describe('End date YYYY-MM-DD (optional)'),
       }).meta({ examples: [{ category: 'crude_oil_stocks' }] }),
       execute: async ({ category, start_date, end_date }) => {
-        const params: Record<string, unknown> = { category, provider: EIA_PROVIDER }
-        if (start_date !== undefined) params.start_date = start_date
-        if (end_date !== undefined) params.end_date = end_date
-        return await commodityClient.getPetroleumStatus(params)
+        return await commodityClient.getPetroleumStatus(buildParams({ category, provider: EIA_PROVIDER }, { start_date, end_date }))
       },
     }),
   }

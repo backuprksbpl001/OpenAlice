@@ -5,18 +5,11 @@
  * Every method maps 1:1 to an OpenBB economy endpoint.
  */
 
-import type { OBBjectResponse } from '../../economy/types/index'
-import { buildCredentialsHeader } from '../../credential-map'
+import { OpenBBBaseClient } from './base-client'
 
-export class OpenBBEconomyClient {
-  private baseUrl: string
-  private defaultProvider: string | undefined
-  private credentialsHeader: string | undefined
-
+export class OpenBBEconomyClient extends OpenBBBaseClient {
   constructor(baseUrl: string, defaultProvider?: string, providerKeys?: Record<string, string | undefined>) {
-    this.baseUrl = baseUrl.replace(/\/$/, '')
-    this.defaultProvider = defaultProvider
-    this.credentialsHeader = buildCredentialsHeader(providerKeys)
+    super(baseUrl, 'economy', defaultProvider, providerKeys)
   }
 
   // ==================== Core ====================
@@ -197,42 +190,4 @@ export class OpenBBEconomyClient {
     return this.request('/shipping/chokepoint_volume', params)
   }
 
-  // ==================== Internal ====================
-
-  private async request<T = Record<string, unknown>>(path: string, params: Record<string, unknown>): Promise<T[]> {
-    const query = new URLSearchParams()
-
-    // Inject default provider if not specified
-    if (this.defaultProvider && !params.provider) {
-      query.set('provider', this.defaultProvider)
-    }
-
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== null) {
-        query.set(key, String(value))
-      }
-    }
-
-    const url = `${this.baseUrl}/api/v1/economy${path}?${query.toString()}`
-
-    const headers: Record<string, string> = {}
-    if (this.credentialsHeader) {
-      headers['X-OpenBB-Credentials'] = this.credentialsHeader
-    }
-
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(30_000),
-      headers,
-    })
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '')
-      throw new Error(`OpenBB API error ${res.status} on ${path}: ${body.slice(0, 200)}`)
-    }
-
-    if (res.status === 204) return []
-
-    const envelope = (await res.json()) as OBBjectResponse<T>
-    return envelope.results ?? []
-  }
 }

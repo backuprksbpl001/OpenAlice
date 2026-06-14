@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import type { EngineContext } from '../../core/types.js'
+import { errorMessage } from '../../tool/utils.js'
 import {
   readUTAsConfig, writeUTAsConfig,
   utaConfigSchema, wipeUTATradingData,
@@ -110,7 +111,7 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
       try {
         preset = getBrokerPreset(body.presetId)
       } catch (err) {
-        return c.json({ error: err instanceof Error ? err.message : String(err) }, 400)
+        return c.json({ error: errorMessage(err) }, 400)
       }
 
       // Mint _instanceId for Mock presets so each sim has a unique fingerprint.
@@ -256,7 +257,7 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
       const data = await res.json()
       return c.json(data, res.status as 200 | 400 | 500)
     } catch (err) {
-      return c.json({ success: false, error: err instanceof Error ? err.message : String(err) }, 500)
+      return c.json({ success: false, error: errorMessage(err) }, 500)
     }
   })
 

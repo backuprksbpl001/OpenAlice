@@ -18,6 +18,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import type { WorkspaceToolFactory, WorkspaceToolContext } from '../core/workspace-tool-center.js'
+import { errorMessage } from './utils.js'
 
 export const inboxPushFactory: WorkspaceToolFactory = {
   name: 'inbox_push',
@@ -80,7 +81,7 @@ export const inboxPushFactory: WorkspaceToolFactory = {
         } catch (err) {
           return {
             ok: false as const,
-            error: err instanceof Error ? err.message : String(err),
+            error: errorMessage(err),
           }
         }
       },
